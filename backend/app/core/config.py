@@ -21,14 +21,15 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
-    FRONTEND_URL: AnyUrl = Field(default="http://localhost:3000", alias="FRONTEND_URL")
-    API_PUBLIC_URL: AnyUrl = Field(default="http://localhost:8000", alias="API_PUBLIC_URL")
+    FRONTEND_URL: str = Field(default="http://localhost:3000", alias="FRONTEND_URL")
+    API_PUBLIC_URL: str = Field(default="http://localhost:8000", alias="API_PUBLIC_URL")
 
     # List fields - stored as strings, parsed by model_validator
     ALLOWED_ORIGINS_STR: str = Field(default="http://localhost:3000", alias="ALLOWED_ORIGINS")
     TIMEFRAMES_STR: str = Field(default="4h,1d", alias="TIMEFRAMES")
     NEWS_RSS_FEEDS_STR: str = Field(default="", alias="NEWS_RSS_FEEDS")
 
+    
     # --- Database / Redis ---
     DATABASE_URL: AnyUrl
     REDIS_URL: AnyUrl

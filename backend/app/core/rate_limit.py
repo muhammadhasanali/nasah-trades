@@ -114,7 +114,7 @@ def rate_limit(
     """
     limit, window_seconds = parse_rate_limit(rate_limit)
 
-    def dependency(
+    async def dependency(
         request: Request,
         rate_limiter: RateLimiter = Depends(),
     ) -> None:
@@ -127,7 +127,7 @@ def rate_limit(
         else:
             key = f"{key_prefix}:{client_ip}"
 
-        is_limited, remaining = rate_limiter.is_rate_limited(
+        is_limited, remaining = await rate_limiter.is_rate_limited(
             key, limit, window_seconds
         )
 

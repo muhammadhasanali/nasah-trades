@@ -121,11 +121,4 @@ async def root() -> dict[str, str]:
     return {"message": "Nasah Trades API", "version": "0.1.0"}
 
 
-# Test endpoint that requires auth
-@app.get("/test-auth", include_in_schema=False)
-async def test_auth(current_user: dict[str, Any] = Depends()):
-    """Test endpoint to verify auth implementation."""
-    return {"message": "Auth works", "user": current_user.get("sub")}
-
-
 __all__ = ["app"]

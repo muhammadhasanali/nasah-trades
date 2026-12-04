@@ -31,6 +31,7 @@ hypothesis = "^6.98.9"
 pytest-cov = "^4.1.0"
 ruff = "^0.2.2"
 mypy = "^1.8.0"
+celery = "^5.3.6"
 
 [build-system]
 requires = ["poetry-core"]
@@ -39,6 +40,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Security"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
