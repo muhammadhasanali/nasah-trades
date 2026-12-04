@@ -1,9 +1,13 @@
 """Application error handling and standardized error responses."""
 
+import traceback
+import uuid
 from typing import Any
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class AppError(Exception):
@@ -100,14 +104,19 @@ class DataStalenessError(AppError):
         super().__init__(message, "data_staleness", details, 503)
 
 
+def _generate_request_id(request: Request | None = None) -> str:
+    """Generate request ID, using existing one from request state if available."""
+    if request is not None and hasattr(request.state, "request_id"):
+        return request.state.request_id
+    return str(uuid.uuid4())
+
+
 async def app_error_handler(
     request: Request,
     exc: AppError,
 ) -> JSONResponse:
     """Handle application errors with standardized response format."""
-    import uuid
-
-    request_id = str(uuid.uuid4())
+    request_id = _generate_request_id(request)
 
     return JSONResponse(
         status_code=exc.status_code,
@@ -128,9 +137,7 @@ async def authentication_error_handler(
     exc: AuthenticationError,
 ) -> JSONResponse:
     """Handle authentication errors."""
-    import uuid
-
-    request_id = str(uuid.uuid4())
+    request_id = _generate_request_id(request)
 
     return JSONResponse(
         status_code=401,
@@ -151,9 +158,7 @@ async def authorization_error_handler(
     exc: AuthorizationError,
 ) -> JSONResponse:
     """Handle authorization errors."""
-    import uuid
-
-    request_id = str(uuid.uuid4())
+    request_id = _generate_request_id(request)
 
     return JSONResponse(
         status_code=403,
@@ -169,23 +174,28 @@ async def authorization_error_handler(
     )
 
 
-async def validation_exception_handler(request: Request, exc: Any) -> JSONResponse:
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
     """Handle Pydantic validation errors."""
-    import uuid
+    request_id = _generate_request_id(request)
 
-    request_id = str(uuid.uuid4())
-
-    details = {"errors": getattr(exc, "errors", lambda: [])()}
-    if hasattr(exc, "message"):
-        details["message"] = str(getattr(exc, "message"))
+    details = {"errors": exc.errors()}
+    message = "Request validation failed"
+    if exc.errors():
+        first_error = exc.errors()[0]
+        if "loc" in first_error and len(first_error["loc"]) > 0:
+            field = ".".join(str(loc) for loc in first_error["loc"])
+            message = f"Validation error in {field}: {first_error.get('msg', 'invalid')}"
 
     return JSONResponse(
-        status_code=400,
+        status_code=422,
         headers={"X-Request-ID": request_id},
         content={
             "error": {
                 "code": "validation_error",
-                "message": "Request validation failed",
+                "message": message,
                 "details": details,
                 "request_id": request_id,
             }
@@ -193,15 +203,62 @@ async def validation_exception_handler(request: Request, exc: Any) -> JSONRespon
     )
 
 
-async def unhandled_exception_handler(
+async def not_found_error_handler(
+    request: Request,
+    exc: StarletteHTTPException,
+) -> JSONResponse:
+    """Handle HTTP 404 and other HTTP exceptions."""
+    request_id = _generate_request_id(request)
+
+    if exc.status_code == 404:
+        return JSONResponse(
+            status_code=404,
+            headers={"X-Request-ID": request_id},
+            content={
+                "error": {
+                    "code": "not_found",
+                    "message": "The requested resource was not found",
+                    "details": {"path": request.url.path},
+                    "request_id": request_id,
+                }
+            },
+        )
+
+    # For other HTTP exceptions (400, 401, 403, etc.)
+    from http import HTTPStatus
+
+    phrase = None
+    try:
+        phrase = HTTPStatus(exc.status_code).phrase
+    except ValueError:
+        pass
+
+    # Use HTTPStatus for phrase since get_reason() may not exist on Starlette HTTPException
+    if phrase:
+        code = phrase.lower().replace(" ", "_").replace("-", "_")
+    else:
+        code = f"http_error_{exc.status_code}"
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers={"X-Request-ID": request_id},
+        content={
+            "error": {
+                "code": code,
+                "message": exc.detail if exc.detail else "HTTP error occurred",
+                "details": {"path": request.url.path} if exc.status_code == 404 else {},
+                "request_id": request_id,
+            }
+        },
+    )
+
+
+async def internal_error_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
     """Handle unhandled exceptions without leaking details in production."""
-    import traceback
-    import uuid
-
-    request_id = str(uuid.uuid4())
+    request_id = _generate_request_id(request)
 
     # Log the full traceback
     import structlog
@@ -222,8 +279,26 @@ async def unhandled_exception_handler(
             "error": {
                 "code": "internal_error",
                 "message": "An unexpected error occurred",
-                "details": {} if True else {"traceback": traceback.format_exc()},
+                "details": {},
                 "request_id": request_id,
             }
         },
     )
+
+
+__all__ = [
+    "AppError",
+    "ValidationError",
+    "AuthenticationError",
+    "AuthorizationError",
+    "NotFoundError",
+    "ConflictError",
+    "RateLimitError",
+    "DataStalenessError",
+    "app_error_handler",
+    "authentication_error_handler",
+    "authorization_error_handler",
+    "validation_exception_handler",
+    "not_found_error_handler",
+    "internal_error_handler",
+]

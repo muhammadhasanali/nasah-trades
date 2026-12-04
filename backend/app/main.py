@@ -6,28 +6,28 @@ from typing import Any
 
 import redis.asyncio as redis
 import structlog
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1 import router as api_router
 from app.api.v1.health import router as health_router
 from app.core.config import settings
 from app.core.errors import (
+    AppError,
+    AuthenticationError,
+    AuthorizationError,
     app_error_handler,
     authentication_error_handler,
     authorization_error_handler,
-    unhandled_exception_handler,
+    internal_error_handler,
+    not_found_error_handler,
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
 from app.core.requests import generate_request_id, request_id_var, set_request_id
 from app.core.security import generate_csrf_token
-from app.core.errors import (
-    AppError,
-    AuthenticationError,
-    AuthorizationError,
-)
 
 logger = structlog.get_logger()
 
@@ -101,13 +101,17 @@ async def request_and_logging_middleware(request: Request, call_next):
 
 # Exception handlers
 app.add_exception_handler(AppError, app_error_handler)
-app.add_exception_handler(Exception, unhandled_exception_handler)
+app.add_exception_handler(AuthenticationError, authentication_error_handler)
+app.add_exception_handler(AuthorizationError, authorization_error_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(StarletteHTTPException, not_found_error_handler)
+app.add_exception_handler(Exception, internal_error_handler)
 
 # Health endpoints
-app.include_router(health_router)
+app.include_router(health_router, prefix="/api/v1/health", tags=["health"])
 
 # API router
-app.include_router(api_router)
+app.include_router(api_router, prefix="/api/v1")
 
 
 # Root endpoint

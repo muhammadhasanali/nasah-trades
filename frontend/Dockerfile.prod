@@ -16,14 +16,28 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-RUN npm global add serve
+# Create non-root user
+RUN groupadd -r nasah && useradd -r -g nasah nasah
 
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package*.json ./
 
+# Install production dependencies
 RUN npm install --omit=dev --no-optional
+
+# Copy standalone output if available
+COPY --from=builder /app/next.config.mjs ./
+
+# Set permissions and switch to non-root user
+RUN chown -R nasah:nasah /app
+USER nasah
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start"]
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3000 || exit 1
+
+# Default command (overridden in docker-compose)
+CMD ["node", ".next/server/pages/index.js"]

@@ -1,7 +1,11 @@
 """Health check endpoints."""
 
 import structlog
-from fastapi import APIRouter, Depends
+from typing import Any
+
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app.db.session import async_session_maker
 from app.schemas import HealthResponse, ReadinessResponse
@@ -10,30 +14,42 @@ router = APIRouter()
 logger = structlog.get_logger()
 
 
-async def get_redis_client():
+async def get_redis_client() -> Any:
     """Get Redis client for health checks."""
     import redis.asyncio as redis
+
     from app.core.config import settings
 
     return redis.from_url(str(settings.REDIS_URL))
 
 
-@router.get("/health/live", response_model=HealthResponse)
+async def get_db_session():
+    """Get database session for health checks."""
+    from app.db.session import async_session_maker
+    async with async_session_maker() as session:
+        yield session
+
+
+__all__ = ["router", "get_redis_client", "get_db_session"]
+
+
+@router.get("/live", response_model=HealthResponse)
 async def health_live() -> HealthResponse:
     """
     Liveness probe endpoint.
     Returns 200 if the application is running.
     """
-    return HealthResponse(status="healthy")
+    return HealthResponse(status="ok")
 
 
-@router.get("/health/ready", response_model=ReadinessResponse)
+@router.get("/ready", response_model=ReadinessResponse)
 async def health_ready(
-    redis_client = Depends(get_redis_client),
-) -> ReadinessResponse:
+    redis_client=Depends(get_redis_client),
+) -> Any:
     """
     Readiness probe endpoint.
-    Returns 200 if the application is ready to serve traffic (DB + Redis + data freshness).
+    Returns 200 if the application is ready to serve traffic (DB + Redis).
+    Returns 503 if either DB or Redis is unavailable.
     """
     db_status = "ok"
     redis_status = "ok"
@@ -41,7 +57,7 @@ async def health_ready(
     # Check database
     try:
         async with async_session_maker() as session:
-            await session.execute("SELECT 1")
+            await session.execute(text("SELECT 1"))
     except Exception as e:
         logger.error("Database health check failed", error=str(e))
         db_status = "error"
@@ -53,8 +69,18 @@ async def health_ready(
         logger.error("Redis health check failed", error=str(e))
         redis_status = "error"
 
-    return ReadinessResponse(
-        status="healthy" if db_status == "ok" and redis_status == "ok" else "degraded",
-        database=db_status if db_status == "ok" else None,
-        redis=redis_status if redis_status == "ok" else None,
+    status_str = "ok" if db_status == "ok" and redis_status == "ok" else "degraded"
+
+    response = ReadinessResponse(
+        status=status_str,
+        database=db_status,
+        redis=redis_status,
     )
+
+    if status_str == "degraded":
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=response.model_dump(),
+        )
+
+    return response

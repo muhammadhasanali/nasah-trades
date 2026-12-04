@@ -9,8 +9,7 @@
     "lint": "next lint && eslint src --ext .ts,.tsx --format prettier",
     "test": "vitest run",
     "test:dev": "vitest",
-    "type-check": "tsc --noEmit",
-    "prepare": "husky install"
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "next": "14.2.4",
@@ -20,8 +19,7 @@
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "tailwind-merge": "^2.0.0",
-    "tanstack-query-core": "^5.28.0",
-    "tanstack-query-nextapp": "^5.28.0",
+    "@tanstack/react-query": "^5.28.0",
     "next-intl": "^3.11.0",
     "zod": "^3.22.4"
   },
@@ -29,7 +27,6 @@
     "@next/bundle-analyzer": "^14.2.4",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
-    "@vitest/coverage-clover": "^1.4.0",
     "@vitest/coverage-v8": "^1.4.0",
     "@typescript-eslint/eslint-plugin": "^7.8.0",
     "@typescript-eslint/parser": "^7.8.0",

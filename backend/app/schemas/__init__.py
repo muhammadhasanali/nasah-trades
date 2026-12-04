@@ -6,15 +6,15 @@ from pydantic import BaseModel
 class HealthResponse(BaseModel):
     """Health check response."""
 
-    status: str
+    status: str = "ok"
 
 
 class ReadinessResponse(BaseModel):
     """Readiness check response."""
 
-    status: str
-    database: str | None = None
-    redis: str | None = None
+    status: str = "ok"
+    database: str = "ok"
+    redis: str = "ok"
 
 
 __all__ = ["HealthResponse", "ReadinessResponse"]

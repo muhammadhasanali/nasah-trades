@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -17,6 +15,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -30,11 +29,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: development
+    image: nasah-backend:dev
     container_name: nasah_backend
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
@@ -51,11 +53,16 @@ services:
     volumes:
       - ./backend:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
 
   worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: nasah-backend:dev
     container_name: nasah_worker
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
@@ -70,11 +77,10 @@ services:
     volumes:
       - ./backend:/app
     command: celery -A app.workers.celery_app.celery_app worker --loglevel=info
+    restart: unless-stopped
 
   beat:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: nasah-backend:dev
     container_name: nasah_beat
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
@@ -89,6 +95,7 @@ services:
     volumes:
       - ./backend:/app
     command: celery -A app.workers.celery_app.celery_app beat --loglevel=info
+    restart: unless-stopped
 
   frontend:
     build:
@@ -99,11 +106,20 @@ services:
       - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
     ports:
       - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
     command: npm run dev
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
 
 volumes:
   postgres_data:
