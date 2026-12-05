@@ -29,7 +29,6 @@ class Settings(BaseSettings):
     TIMEFRAMES_STR: str = Field(default="4h,1d", alias="TIMEFRAMES")
     NEWS_RSS_FEEDS_STR: str = Field(default="", alias="NEWS_RSS_FEEDS")
 
-    
     # --- Database / Redis ---
     DATABASE_URL: AnyUrl
     REDIS_URL: AnyUrl
@@ -113,13 +112,9 @@ class Settings(BaseSettings):
             self.ALLOWED_ORIGINS_STR, ["http://localhost:3000"]
         )
         # Parse TIMEFRAMES
-        self.timeframes = self._parse_list_field(
-            self.TIMEFRAMES_STR, ["4h", "1d"]
-        )
+        self.timeframes = self._parse_list_field(self.TIMEFRAMES_STR, ["4h", "1d"])
         # Parse NEWS_RSS_FEEDS
-        self.news_rss_feeds = self._parse_list_field(
-            self.NEWS_RSS_FEEDS_STR, []
-        )
+        self.news_rss_feeds = self._parse_list_field(self.NEWS_RSS_FEEDS_STR, [])
 
         # Check SECRET_KEY placeholder
         if self.SECRET_KEY == "change_me_min_32_chars_random":

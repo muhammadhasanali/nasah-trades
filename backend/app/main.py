@@ -1,12 +1,10 @@
 """Main FastAPI application entry point."""
 
-import uuid
 from contextlib import asynccontextmanager
-from typing import Any
 
 import redis.asyncio as redis
 import structlog
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -26,8 +24,7 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.core.logging import setup_logging
-from app.core.requests import generate_request_id, request_id_var, set_request_id
-from app.core.security import generate_csrf_token
+from app.core.requests import generate_request_id, set_request_id
 
 logger = structlog.get_logger()
 

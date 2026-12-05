@@ -5,10 +5,11 @@ import os
 import sys
 from logging.config import dictConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
+
+from alembic import context
 
 # Add the app directory to sys.path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -39,7 +40,11 @@ if config.config_file_name is not None:
             },
             "root": {"level": "WARNING", "handlers": ["console"]},
             "loggers": {
-                "sqlalchemy.engine": {"level": "WARNING", "handlers": ["console"], "propagate": False},
+                "sqlalchemy.engine": {
+                    "level": "WARNING",
+                    "handlers": ["console"],
+                    "propagate": False,
+                },
                 "alembic": {"level": "INFO", "handlers": ["console"], "propagate": False},
             },
         }

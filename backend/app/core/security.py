@@ -4,7 +4,7 @@ import hashlib
 import hmac
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -78,9 +78,9 @@ def create_access_token(
     to_encode["iat"] = int(time.time())
 
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_TTL_MINUTES)
+        expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_TTL_MINUTES)
 
     to_encode["exp"] = int(expire.timestamp())
     to_encode["type"] = "access"
@@ -102,9 +102,9 @@ def create_refresh_token(
     to_encode["iat"] = int(time.time())
 
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_TTL_DAYS)
+        expire = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_TTL_DAYS)
 
     to_encode["exp"] = int(expire.timestamp())
     to_encode["type"] = "refresh"
@@ -204,8 +204,8 @@ class SessionManager:
 
     def get_access_token_expires(self) -> datetime:
         """Get the expiration time for access tokens."""
-        return datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_TTL_MINUTES)
+        return datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_TTL_MINUTES)
 
     def get_refresh_token_expires(self) -> datetime:
         """Get the expiration time for refresh tokens."""
-        return datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_TTL_DAYS)
+        return datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_TTL_DAYS)

@@ -7,6 +7,7 @@ formatter for stdlib logging.
 
 import logging
 import sys
+from datetime import UTC
 from typing import Any
 
 import structlog
@@ -78,9 +79,9 @@ def timestamper_iso_utc(
     logger: Any, method_name: str, event_dict: structlog.types.EventDict
 ) -> structlog.types.EventDict:
     """structlog processor: UTC ISO 8601 timestamp with trailing Z."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    event_dict["timestamp"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    event_dict["timestamp"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
     return event_dict
 
 

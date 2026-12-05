@@ -1,26 +1,23 @@
 """Tests for Milestone M1: Foundation."""
 
-import pytest
-import json
-import os
 from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
+from app.api.v1.health import get_redis_client
 from app.core.config import Settings
 from app.core.security import (
-    hash_password,
-    verify_password,
     check_password_strength,
     create_access_token,
     decode_token,
+    hash_password,
+    verify_password,
 )
 from app.main import app
-from app.api.v1.health import router as health_router, get_redis_client
-from app.db.session import async_session_maker
 
 
 @pytest.fixture
@@ -33,6 +30,7 @@ def client():
 def test_engine():
     """Create test engine with NullPool for async test isolation."""
     from app.db import base
+
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
         poolclass=NullPool,
@@ -68,6 +66,7 @@ def test_health_ready_missing_route(client):
 @pytest.mark.unit
 def test_health_ready_success(client):
     """Test readiness health endpoint with healthy DB and Redis."""
+
     # Override Redis dependency
     async def mock_get_redis():
         mock = AsyncMock()
@@ -90,6 +89,7 @@ def test_health_ready_success(client):
 @pytest.mark.unit
 def test_health_ready_redis_down(client):
     """Test readiness health endpoint when Redis is unavailable."""
+
     async def mock_get_redis_down():
         mock = AsyncMock()
         mock.ping = AsyncMock(side_effect=Exception("Redis down"))
@@ -110,11 +110,13 @@ def test_health_ready_redis_down(client):
 @pytest.mark.unit
 def test_health_ready_db_down(client):
     """Test readiness health endpoint when DB is unavailable."""
+
     # Override Redis to be ok
     async def mock_get_redis():
         mock = AsyncMock()
         mock.ping = AsyncMock(return_value=True)
         return mock
+
     app.dependency_overrides[get_redis_client] = mock_get_redis
 
     try:
@@ -134,10 +136,12 @@ def test_health_ready_db_down(client):
 @pytest.mark.unit
 def test_health_ready_both_down(client):
     """Test readiness health endpoint when both DB and Redis are unavailable."""
+
     async def mock_get_redis_down():
         mock = AsyncMock()
         mock.ping = AsyncMock(side_effect=Exception("Redis down"))
         return mock
+
     app.dependency_overrides[get_redis_client] = mock_get_redis_down
 
     try:
@@ -182,9 +186,7 @@ async def test_rate_limiter_allowed():
     from app.core.rate_limit import create_rate_limiter
 
     limiter = create_rate_limiter(make_redis_mock([None, 0, None, None]))
-    is_limited, remaining = await limiter.is_rate_limited(
-        "test_key", limit=10, window_seconds=60
-    )
+    is_limited, remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
     assert is_limited is False
 
 
@@ -194,21 +196,19 @@ async def test_rate_limiter_limited():
     from app.core.rate_limit import create_rate_limiter
 
     limiter = create_rate_limiter(make_redis_mock([None, 15, None, None]))
-    is_limited, remaining = await limiter.is_rate_limited(
-        "test_key", limit=10, window_seconds=60
-    )
+    is_limited, remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
     assert is_limited is True
 
 
 # Config fail-fast tests
-import json
+
 
 @pytest.mark.unit
 def test_settings_missing_secret_key_raises(monkeypatch):
     """Settings must raise ValidationError when SECRET_KEY is missing."""
     monkeypatch.setenv("SECRET_KEY", "")
     from pydantic import ValidationError
-    from app.core.config import Settings
+
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
 
@@ -218,7 +218,7 @@ def test_settings_short_secret_key_raises(monkeypatch):
     """Settings must raise ValidationError when SECRET_KEY is shorter than 32 chars."""
     monkeypatch.setenv("SECRET_KEY", "short")
     from pydantic import ValidationError
-    from app.core.config import Settings
+
     with pytest.raises(ValidationError) as exc:
         Settings(_env_file=None)
     assert "SECRET_KEY" in str(exc.value)
@@ -229,7 +229,7 @@ def test_settings_invalid_database_url_raises(monkeypatch):
     """Settings must raise ValidationError when DATABASE_URL is invalid."""
     monkeypatch.setenv("DATABASE_URL", "not-a-valid-url")
     from pydantic import ValidationError
-    from app.core.config import Settings
+
     with pytest.raises(ValidationError) as exc:
         Settings(_env_file=None)
     assert "DATABASE_URL" in str(exc.value)
@@ -241,7 +241,7 @@ def test_settings_debug_in_production_raises(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("DEBUG", "true")
     from pydantic import ValidationError
-    from app.core.config import Settings
+
     with pytest.raises(ValidationError) as exc:
         Settings(_env_file=None)
     assert "DEBUG" in str(exc.value) or "environment" in str(exc.value).lower()
@@ -251,7 +251,6 @@ def test_settings_debug_in_production_raises(monkeypatch):
 @pytest.mark.unit
 def test_settings_valid_config_loads():
     """Settings must load without error when all values are valid."""
-    from app.core.config import Settings
     s = Settings(_env_file=None)
     assert s.SECRET_KEY != ""
     assert s.ENVIRONMENT == "development"
@@ -261,7 +260,6 @@ def test_settings_valid_config_loads():
 @pytest.mark.unit
 def test_create_access_token():
     """Test JWT token creation."""
-    from app.core.security import create_access_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data)
@@ -272,7 +270,6 @@ def test_create_access_token():
 @pytest.mark.unit
 def test_decode_token():
     """Test JWT token decoding."""
-    from app.core.security import create_access_token, decode_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data)
@@ -284,11 +281,11 @@ def test_decode_token():
 @pytest.mark.unit
 def test_decode_expired_token_raises(monkeypatch):
     """Test JWT token decoding with expired token raises ValueError."""
-    from app.core.security import create_access_token, decode_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data, expires_delta=timedelta(seconds=-1))
     from pytest import raises
+
     with raises(ValueError) as exc:
         decode_token(token)
     assert "expired" in str(exc.value).lower()
@@ -297,13 +294,13 @@ def test_decode_expired_token_raises(monkeypatch):
 @pytest.mark.unit
 def test_decode_tampered_token_raises():
     """Test JWT token decoding with tampered token raises ValueError."""
-    from app.core.security import create_access_token, decode_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data)
     # Tamper with the token
     tampered = token[:-5] + "XXXXX"
     from pytest import raises
+
     with raises(ValueError) as exc:
         decode_token(tampered)
     assert "invalid" in str(exc.value).lower() or "secret" in str(exc.value).lower()
@@ -312,7 +309,6 @@ def test_decode_tampered_token_raises():
 @pytest.mark.unit
 def test_check_password_strength():
     """Test password strength checking."""
-    from app.core.security import check_password_strength
 
     # Short password
     result, message = check_password_strength("short")
@@ -333,7 +329,6 @@ def test_check_password_strength():
 @pytest.mark.unit
 def test_verify_password():
     """Test password verification."""
-    from app.core.security import hash_password, verify_password
 
     hashed = hash_password("mypassword")
     assert verify_password("mypassword", hashed) is True
@@ -343,7 +338,6 @@ def test_verify_password():
 @pytest.mark.unit
 def test_hash_password():
     """Test password hashing."""
-    from app.core.security import hash_password
 
     hashed = hash_password("mypassword")
     assert hashed is not None

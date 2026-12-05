@@ -3,11 +3,11 @@
 import asyncio
 
 import pytest
-from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import command
 from app.core.config import settings
 
 
@@ -40,4 +40,6 @@ def test_alembic_migrations_lifecycle() -> None:
         finally:
             await engine.dispose()
 
-    assert asyncio.run(check_citext_exists()), "citext extension should exist in database after upgrade head"
+    assert asyncio.run(check_citext_exists()), (
+        "citext extension should exist in database after upgrade head"
+    )

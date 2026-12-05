@@ -1,8 +1,8 @@
 """Health check endpoints."""
 
-import structlog
 from typing import Any
 
+import structlog
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -26,11 +26,12 @@ async def get_redis_client() -> Any:
 async def get_db_session():
     """Get database session for health checks."""
     from app.db.session import async_session_maker
+
     async with async_session_maker() as session:
         yield session
 
 
-__all__ = ["router", "get_redis_client", "get_db_session"]
+__all__ = ["get_db_session", "get_redis_client", "router"]
 
 
 @router.get("/live", response_model=HealthResponse)

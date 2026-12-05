@@ -1,9 +1,14 @@
 """Database session management."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from app.core.config import settings
 
@@ -43,4 +48,4 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     return async_session_maker
 
 
-__all__ = ["engine", "async_session_maker", "get_session", "get_session_factory"]
+__all__ = ["async_session_maker", "engine", "get_session", "get_session_factory"]

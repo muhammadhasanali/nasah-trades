@@ -1,12 +1,15 @@
 """Celery application configuration and initialization."""
 
 import os
+
 from celery import Celery
 from celery.signals import setup_logging
 from pydantic_settings import BaseSettings
 
+
 class CelerySettings(BaseSettings):
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
 
 settings = CelerySettings()
 
@@ -46,4 +49,3 @@ def configure_logging(**_kwargs: object) -> None:
 def ping() -> str:
     """Simple ping task for health checks."""
     return "pong"
-

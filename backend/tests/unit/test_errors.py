@@ -1,21 +1,24 @@
 """Tests for standardized error handling."""
+
 import json
+
 import pytest
-from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import (
     AppError,
     app_error_handler,
-    validation_exception_handler,
     not_found_error_handler,
+    validation_exception_handler,
 )
+
 
 @pytest.mark.asyncio
 async def test_app_error_handler():
     """Test standard AppError handler."""
     exc = AppError("Test error", "test_code", {"key": "val"}, 400)
+
     # Mock request
     class MockRequest:
         def __init__(self) -> None:
@@ -27,6 +30,7 @@ async def test_app_error_handler():
     data = json.loads(response.body)
     assert data["error"]["code"] == "test_code"
     assert data["error"]["request_id"] == "test-req-id"
+
 
 @pytest.mark.asyncio
 async def test_validation_exception_handler():
@@ -43,6 +47,7 @@ async def test_validation_exception_handler():
     assert response.status_code == 422
     data = json.loads(response.body)
     assert data["error"]["code"] == "validation_error"
+
 
 @pytest.mark.asyncio
 async def test_not_found_error_handler():

@@ -1,13 +1,11 @@
 """Rate limiting implementation using Redis."""
 
 import time
-from typing import Callable
+from collections.abc import Callable
 
 import redis.asyncio as redis
-from fastapi import Depends, HTTPException, Request
-from fastapi.security.utils import get_authorization_scheme_param
+from fastapi import Depends, Request
 
-from app.core.config import settings
 from app.core.errors import RateLimitError
 
 
@@ -77,17 +75,11 @@ def parse_rate_limit(rate_limit: str) -> tuple[int, int]:
     limit = int(parts[0])
     window_str = parts[1]
 
-    if window_str.endswith("minute"):
+    if window_str.endswith("minute") or window_str.endswith("minutes"):
         window_seconds = 60
-    elif window_str.endswith("minutes"):
-        window_seconds = 60
-    elif window_str.endswith("hour"):
+    elif window_str.endswith("hour") or window_str.endswith("hours"):
         window_seconds = 3600
-    elif window_str.endswith("hours"):
-        window_seconds = 3600
-    elif window_str.endswith("day"):
-        window_seconds = 86400
-    elif window_str.endswith("days"):
+    elif window_str.endswith("day") or window_str.endswith("days"):
         window_seconds = 86400
     elif window_str.isdigit():
         window_seconds = int(window_str)
@@ -127,9 +119,7 @@ def rate_limit(
         else:
             key = f"{key_prefix}:{client_ip}"
 
-        is_limited, remaining = await rate_limiter.is_rate_limited(
-            key, limit, window_seconds
-        )
+        is_limited, remaining = await rate_limiter.is_rate_limited(key, limit, window_seconds)
 
         if is_limited:
             raise RateLimitError(
