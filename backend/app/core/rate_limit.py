@@ -75,11 +75,11 @@ def parse_rate_limit(rate_limit: str) -> tuple[int, int]:
     limit = int(parts[0])
     window_str = parts[1]
 
-    if window_str.endswith("minute") or window_str.endswith("minutes"):
+    if window_str.endswith(("minute", "minutes")):
         window_seconds = 60
-    elif window_str.endswith("hour") or window_str.endswith("hours"):
+    elif window_str.endswith(("hour", "hours")):
         window_seconds = 3600
-    elif window_str.endswith("day") or window_str.endswith("days"):
+    elif window_str.endswith(("day", "days")):
         window_seconds = 86400
     elif window_str.isdigit():
         window_seconds = int(window_str)
@@ -150,10 +150,6 @@ class RateLimitMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-
-        # Extract path for rate limiting if needed
-        path = scope.get("path", "/")
-        request = Request(scope)
 
         # Add rate limit headers placeholder
         # Actual rate limiting is done per-endpoint via dependency

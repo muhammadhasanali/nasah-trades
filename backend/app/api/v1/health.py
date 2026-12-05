@@ -59,14 +59,14 @@ async def health_ready(
     try:
         async with async_session_maker() as session:
             await session.execute(text("SELECT 1"))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - health probe must report any failure as "error"
         logger.error("Database health check failed", error=str(e))
         db_status = "error"
 
     # Check Redis
     try:
         await redis_client.ping()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - health probe must report any failure as "error"
         logger.error("Redis health check failed", error=str(e))
         redis_status = "error"
 

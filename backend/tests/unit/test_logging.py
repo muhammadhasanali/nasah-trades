@@ -21,8 +21,6 @@ def log_output(monkeypatch):
     for handler in root.handlers:
         handler.stream = stream
 
-    lines: list[dict] = []
-
     def get_lines() -> list[dict]:
         return [json.loads(line) for line in stream.getvalue().splitlines() if line.strip()]
 

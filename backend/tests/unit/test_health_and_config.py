@@ -186,7 +186,7 @@ async def test_rate_limiter_allowed():
     from app.core.rate_limit import create_rate_limiter
 
     limiter = create_rate_limiter(make_redis_mock([None, 0, None, None]))
-    is_limited, remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
+    is_limited, _remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
     assert is_limited is False
 
 
@@ -196,7 +196,7 @@ async def test_rate_limiter_limited():
     from app.core.rate_limit import create_rate_limiter
 
     limiter = create_rate_limiter(make_redis_mock([None, 15, None, None]))
-    is_limited, remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
+    is_limited, _remaining = await limiter.is_rate_limited("test_key", limit=10, window_seconds=60)
     assert is_limited is True
 
 
