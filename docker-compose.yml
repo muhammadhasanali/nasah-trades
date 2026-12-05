@@ -41,6 +41,7 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
       - REDIS_URL=redis://redis:6379/0
+      - SERVICE_NAME=backend
     env_file:
       - .env
     ports:
@@ -67,6 +68,7 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
       - REDIS_URL=redis://redis:6379/0
+      - SERVICE_NAME=worker
     env_file:
       - .env
     depends_on:
@@ -91,6 +93,7 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://nasah:change_me@postgres:5432/nasah
       - REDIS_URL=redis://redis:6379/0
+      - SERVICE_NAME=beat
     env_file:
       - .env
     depends_on:

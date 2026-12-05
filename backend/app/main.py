@@ -72,6 +72,10 @@ app.add_middleware(
 @app.middleware("http")
 async def request_and_logging_middleware(request: Request, call_next):
     """Add request ID and log requests."""
+    import time
+
+    start = time.perf_counter()
+
     request_id = generate_request_id()
     set_request_id(request_id)
     request.state.request_id = request_id
@@ -80,18 +84,19 @@ async def request_and_logging_middleware(request: Request, call_next):
         "request_started",
         method=request.method,
         path=request.url.path,
-        query_params=dict(request.query_params),
         request_id=request_id,
     )
 
     response = await call_next(request)
+
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
 
     logger.info(
         "request_completed",
         method=request.method,
         path=request.url.path,
         status_code=response.status_code,
-        duration_ms=0,  # Would need timing wrapper for accurate measurement
+        duration_ms=duration_ms,
         request_id=request_id,
     )
 
