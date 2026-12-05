@@ -201,59 +201,60 @@ async def test_rate_limiter_limited():
 
 
 # Config fail-fast tests
+import json
+
 @pytest.mark.unit
-def test_settings_missing_secret_key(monkeypatch):
-    """Settings must raise when SECRET_KEY is missing."""
+def test_settings_missing_secret_key_raises(monkeypatch):
+    """Settings must raise ValidationError when SECRET_KEY is missing."""
     monkeypatch.setenv("SECRET_KEY", "")
-    try:
-        from app.core.config import Settings
-        s = Settings()
-        # If it doesn't raise, check min_length
-        assert s.SECRET_KEY == ""
-    except Exception:
-        pass  # Expected: should raise or have validation error
+    from pydantic import ValidationError
+    from app.core.config import Settings
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
 @pytest.mark.unit
-def test_settings_short_secret_key(monkeypatch):
-    """Settings must raise when SECRET_KEY is shorter than 32 chars."""
+def test_settings_short_secret_key_raises(monkeypatch):
+    """Settings must raise ValidationError when SECRET_KEY is shorter than 32 chars."""
     monkeypatch.setenv("SECRET_KEY", "short")
-    try:
-        from app.core.config import Settings
-        s = Settings()
-        # min_length=32 should reject this
-        assert len(s.SECRET_KEY) < 32
-    except Exception:
-        pass  # Expected: should raise ValueError
+    from pydantic import ValidationError
+    from app.core.config import Settings
+    with pytest.raises(ValidationError) as exc:
+        Settings(_env_file=None)
+    assert "SECRET_KEY" in str(exc.value)
 
 
 @pytest.mark.unit
-def test_settings_invalid_database_url(monkeypatch):
-    """Settings must raise when DATABASE_URL is invalid."""
+def test_settings_invalid_database_url_raises(monkeypatch):
+    """Settings must raise ValidationError when DATABASE_URL is invalid."""
     monkeypatch.setenv("DATABASE_URL", "not-a-valid-url")
-    try:
-        from app.core.config import Settings
-        s = Settings()
-        # Should be able to instantiate but DATABASE_URL should fail validation
-        assert s.DATABASE_URL is not None
-    except Exception:
-        pass  # Expected: should raise ValueError
+    from pydantic import ValidationError
+    from app.core.config import Settings
+    with pytest.raises(ValidationError) as exc:
+        Settings(_env_file=None)
+    assert "DATABASE_URL" in str(exc.value)
 
 
 @pytest.mark.unit
-def test_settings_debug_in_production(monkeypatch):
-    """Settings must raise when DEBUG=true and ENVIRONMENT=production."""
+def test_settings_debug_in_production_raises(monkeypatch):
+    """Settings must raise ValidationError when DEBUG=true and ENVIRONMENT=production."""
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("DEBUG", "true")
-    try:
-        from app.core.config import Settings
-        s = Settings()
-        # This should either raise or have a validation
-        # The env values are strings, so DEBUG="true" is truthy
-        assert s.ENVIRONMENT == "production"
-        assert s.DEBUG is True
-    except Exception:
-        pass  # Expected: should raise or handle
+    from pydantic import ValidationError
+    from app.core.config import Settings
+    with pytest.raises(ValidationError) as exc:
+        Settings(_env_file=None)
+    assert "DEBUG" in str(exc.value) or "environment" in str(exc.value).lower()
+
+
+# Valid config loads without error
+@pytest.mark.unit
+def test_settings_valid_config_loads():
+    """Settings must load without error when all values are valid."""
+    from app.core.config import Settings
+    s = Settings(_env_file=None)
+    assert s.SECRET_KEY != ""
+    assert s.ENVIRONMENT == "development"
 
 
 # JWT tests
@@ -281,33 +282,31 @@ def test_decode_token():
 
 
 @pytest.mark.unit
-def test_decode_expired_token():
-    """Test JWT token decoding with expired token."""
+def test_decode_expired_token_raises(monkeypatch):
+    """Test JWT token decoding with expired token raises ValueError."""
     from app.core.security import create_access_token, decode_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data, expires_delta=timedelta(seconds=-1))
-    try:
-        payload = decode_token(token)
-        assert False, "Should have raised ValueError"
-    except ValueError as e:
-        assert "expired" in str(e).lower()
+    from pytest import raises
+    with raises(ValueError) as exc:
+        decode_token(token)
+    assert "expired" in str(exc.value).lower()
 
 
 @pytest.mark.unit
-def test_decode_tampered_token():
-    """Test JWT token decoding with tampered token."""
+def test_decode_tampered_token_raises():
+    """Test JWT token decoding with tampered token raises ValueError."""
     from app.core.security import create_access_token, decode_token
 
     data = {"sub": "testuser", "type": "access"}
     token = create_access_token(data=data)
     # Tamper with the token
     tampered = token[:-5] + "XXXXX"
-    try:
-        payload = decode_token(tampered)
-        assert False, "Should have raised ValueError"
-    except (ValueError, Exception):
-        pass  # Expected: should raise ValueError
+    from pytest import raises
+    with raises(ValueError) as exc:
+        decode_token(tampered)
+    assert "invalid" in str(exc.value).lower() or "secret" in str(exc.value).lower()
 
 
 @pytest.mark.unit

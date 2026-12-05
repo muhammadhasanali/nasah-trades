@@ -125,6 +125,10 @@ class Settings(BaseSettings):
         if self.SECRET_KEY == "change_me_min_32_chars_random":
             raise ValueError("SECRET_KEY must be changed from the default placeholder value")
 
+        # Fail-fast: DEBUG=True in production is not allowed
+        if self.ENVIRONMENT == "production" and self.DEBUG is True:
+            raise ValueError("DEBUG must be False when ENVIRONMENT is production")
+
         return self
 
     @classmethod
