@@ -90,3 +90,6 @@ lify-debug.log
 # ---------- Docker ----------
 docker-compose.override.yml
 .docker/
+
+celerybeat-schedule
+celerybeat-schedule.*

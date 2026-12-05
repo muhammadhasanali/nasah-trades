@@ -190,3 +190,16 @@ def test_setup_logging_runs():
     setup_logging("INFO")
     root = logging.getLogger()
     assert len(root.handlers) >= 1
+
+
+@pytest.mark.unit
+def test_celery_setup_logging_signal_connected():
+    """Celery app must have a receiver on setup_logging and not hijack root logger."""
+    from celery.signals import setup_logging as setup_logging_signal
+
+    from app.workers.celery_app import celery_app
+
+    receivers = setup_logging_signal._live_receivers(None)
+    assert len(receivers) >= 1, "setup_logging signal must have at least one receiver"
+    assert celery_app.conf.worker_hijack_root_logger is False
+    assert celery_app.conf.worker_redirect_stdouts is False
