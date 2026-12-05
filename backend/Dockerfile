@@ -1,5 +1,5 @@
 # ---------- Build stage ----------
-FROM python:3.12-slim as builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
@@ -35,6 +35,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application code
 COPY . .
+
+# Install dev tools in their own layer (after requirements.txt)
+RUN pip install --no-cache-dir -r requirements-dev.txt
 
 EXPOSE 8000
 
