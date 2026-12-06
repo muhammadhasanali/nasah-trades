@@ -1,12 +1,14 @@
 """Main FastAPI application entry point."""
 
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
 import structlog
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1 import router as api_router
@@ -30,7 +32,7 @@ logger = structlog.get_logger()
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan events."""
     # Startup
     logger.info("Starting Nasah Trades application")
@@ -67,7 +69,10 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def request_and_logging_middleware(request: Request, call_next):
+async def request_and_logging_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
     """Add request ID and log requests."""
     import time
 
@@ -101,13 +106,58 @@ async def request_and_logging_middleware(request: Request, call_next):
     return response
 
 
-# Exception handlers
-app.add_exception_handler(AppError, app_error_handler)
-app.add_exception_handler(AuthenticationError, authentication_error_handler)
-app.add_exception_handler(AuthorizationError, authorization_error_handler)
-app.add_exception_handler(RequestValidationError, validation_exception_handler)
-app.add_exception_handler(StarletteHTTPException, not_found_error_handler)
-app.add_exception_handler(Exception, internal_error_handler)
+# Exception handlers with isinstance narrowing wrappers
+
+
+async def _app_error_wrapper(request: Request, exc: Exception) -> JSONResponse:
+    """Wrapper for AppError handler with isinstance narrowing."""
+    if isinstance(exc, AppError):
+        return await app_error_handler(request, exc)
+    return await internal_error_handler(request, exc)
+
+
+async def _authentication_error_wrapper(request: Request, exc: Exception) -> JSONResponse:
+    """Wrapper for AuthenticationError handler with isinstance narrowing."""
+    if isinstance(exc, AuthenticationError):
+        return await authentication_error_handler(request, exc)
+    return await internal_error_handler(request, exc)
+
+
+async def _authorization_error_wrapper(request: Request, exc: Exception) -> JSONResponse:
+    """Wrapper for AuthorizationError handler with isinstance narrowing."""
+    if isinstance(exc, AuthorizationError):
+        return await authorization_error_handler(request, exc)
+    return await internal_error_handler(request, exc)
+
+
+async def _validation_exception_wrapper(request: Request, exc: Exception) -> JSONResponse:
+    """Wrapper for RequestValidationError handler with isinstance narrowing."""
+    if isinstance(exc, RequestValidationError):
+        return await validation_exception_handler(request, exc)
+    return await internal_error_handler(request, exc)
+
+
+async def _starlette_http_exception_wrapper(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    """Wrapper for StarletteHTTPException handler with isinstance narrowing."""
+    if isinstance(exc, StarletteHTTPException):
+        return await not_found_error_handler(request, exc)
+    return await internal_error_handler(request, exc)
+
+
+async def _internal_error_wrapper(request: Request, exc: Exception) -> JSONResponse:
+    """Wrapper for internal error handler (catches all unhandled exceptions)."""
+    return await internal_error_handler(request, exc)
+
+
+app.add_exception_handler(AppError, _app_error_wrapper)
+app.add_exception_handler(AuthenticationError, _authentication_error_wrapper)
+app.add_exception_handler(AuthorizationError, _authorization_error_wrapper)
+app.add_exception_handler(RequestValidationError, _validation_exception_wrapper)
+app.add_exception_handler(StarletteHTTPException, _starlette_http_exception_wrapper)
+app.add_exception_handler(Exception, _internal_error_wrapper)
 
 # Health endpoints
 app.include_router(health_router, prefix="/api/v1/health", tags=["health"])
