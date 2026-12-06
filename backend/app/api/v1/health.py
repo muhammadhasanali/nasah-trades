@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import redis.asyncio as redis
 import structlog
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
@@ -16,14 +17,13 @@ logger = structlog.get_logger()
 
 async def get_redis_client() -> Any:
     """Get Redis client for health checks."""
-    import redis.asyncio as redis
 
     from app.core.config import settings
 
     return redis.from_url(str(settings.REDIS_URL))
 
 
-async def get_db_session():
+async def get_db_session() -> Any:
     """Get database session for health checks."""
     from app.db.session import async_session_maker
 
@@ -45,7 +45,7 @@ async def health_live() -> HealthResponse:
 
 @router.get("/ready", response_model=ReadinessResponse)
 async def health_ready(
-    redis_client=Depends(get_redis_client),
+    redis_client: redis.Redis = Depends(get_redis_client),
 ) -> Any:
     """
     Readiness probe endpoint.
