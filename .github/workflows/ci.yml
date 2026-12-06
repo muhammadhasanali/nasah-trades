@@ -74,14 +74,21 @@ jobs:
         run: pip install pip-audit
 
       - name: Run pip-audit
+        id: pip-audit
+        continue-on-error: true
         working-directory: backend
         run: pip-audit --requirement requirements.txt --format json > audit-results.json
 
       - name: Upload audit results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pip-audit-results
           path: backend/audit-results.json
+
+      - name: Fail if vulnerabilities found
+        if: steps.pip-audit.outcome == 'failure'
+        run: exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
