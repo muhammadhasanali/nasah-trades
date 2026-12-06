@@ -113,21 +113,13 @@ jobs:
           POSTGRES_DB: nasah_test
         ports:
           - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U nasah -d nasah_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+        options: "--health-cmd \"pg_isready -U nasah -d nasah_test\" --health-interval 10s --health-timeout 5s --health-retries 5"
 
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+        options: "--health-cmd \"redis-cli ping\" --health-interval 10s --health-timeout 5s --health-retries 5"
 
     steps:
       - uses: actions/checkout@v4
@@ -147,17 +139,14 @@ jobs:
           DATABASE_URL: postgresql+asyncpg://nasah:test_pass@localhost:5432/nasah_test
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: test_secret_key_for_testing_minimum_32_chars
-          ENVIRONMENT=development
-
+          ENVIRONMENT: development
       - name: Run migrations
         working-directory: backend
         run: |
           alembic upgrade head
-
       - name: Run unit tests
         working-directory: backend
         run: pytest -q -m "not integration"
-
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         if: always()
@@ -177,11 +166,13 @@ jobs:
           POSTGRES_DB: nasah_test
         ports:
           - 5432:5432
+        options: "--health-cmd \"pg_isready -U nasah -d nasah_test\" --health-interval 10s --health-timeout 5s --health-retries 5"
 
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
+        options: "--health-cmd \"redis-cli ping\" --health-interval 10s --health-timeout 5s --health-retries 5"
 
     steps:
       - uses: actions/checkout@v4
@@ -193,8 +184,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: backend
-        run: |
-          poetry install --no-interaction --no-ansi
+        run: poetry install --no-interaction --no-ansi
 
       - name: Setup environment
         env:
