@@ -2,9 +2,11 @@
 
 import time
 from collections.abc import Callable
+from typing import Any
 
 import redis.asyncio as redis
 from fastapi import Depends, Request
+from starlette.types import Message, Receive, Scope, Send
 
 from app.core.errors import RateLimitError
 
@@ -97,7 +99,7 @@ def create_rate_limiter(redis_client: redis.Redis) -> RateLimiter:
 def rate_limit(
     rate_limit: str,
     key_prefix: str = "rate_limit",
-) -> Callable:
+) -> Callable[..., Any]:
     """
     Decorator/factory for FastAPI rate limiting.
 
@@ -141,12 +143,12 @@ def rate_limit(
 class RateLimitMiddleware:
     """Middleware to add rate limit headers to all responses."""
 
-    def __init__(self, app, redis_client: redis.Redis) -> None:
+    def __init__(self, app: Any, redis_client: redis.Redis) -> None:
         self.app = app
         self.redis = redis_client
         self.limiter = RateLimiter(redis_client)
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -154,7 +156,7 @@ class RateLimitMiddleware:
         # Add rate limit headers placeholder
         # Actual rate limiting is done per-endpoint via dependency
 
-        async def send_wrapper(message):
+        async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
                 # Ensure headers are present
                 headers = dict(message.get("headers", []))
