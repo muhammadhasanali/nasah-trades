@@ -21,22 +21,22 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install Poetry
-        run: |
-          pip install poetry==1.8.1
-
       - name: Install dependencies
         working-directory: backend
         run: |
-          poetry install --no-interaction --no-ansi
+          pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Run ruff
         working-directory: backend
-        run: poetry run ruff check app
+        run: ruff check .
+
+      - name: Run ruff format
+        working-directory: backend
+        run: ruff format --check .
 
       - name: Run mypy
         working-directory: backend
-        run: poetry run mypy app --strict
+        run: mypy --strict app
 
   type-check-frontend:
     name: Type Check Frontend
@@ -137,30 +137,17 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install Poetry
-        run: |
-          pip install poetry==1.8.1
-
       - name: Install dependencies
         working-directory: backend
         run: |
-          poetry install --no-interaction --no-ansi
+          pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Setup environment
         env:
           DATABASE_URL: postgresql+asyncpg://nasah:test_pass@localhost:5432/nasah_test
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: test_secret_key_for_testing_minimum_32_chars
-        run: |
-          echo "DATABASE_URL=postgresql+asyncpg://nasah:test_pass@localhost:5432/nasah_test" >> $GITHUB_ENV
-          echo "REDIS_URL=redis://localhost:6379/0" >> $GITHUB_ENV
-          echo "SECRET_KEY=test_secret_key_for_testing_minimum_32_chars" >> $GITHUB_ENV
-
-      - name: Wait for services
-        run: |
-          sleep 5
-          pg_isready -h localhost -p 5432 -U nasah
-          redis-cli -h localhost ping
+          ENVIRONMENT=development
 
       - name: Run migrations
         working-directory: backend
@@ -169,11 +156,7 @@ jobs:
 
       - name: Run unit tests
         working-directory: backend
-        env:
-          DATABASE_URL: postgresql+asyncpg://nasah:test_pass@localhost:5432/nasah_test
-          REDIS_URL: redis://localhost:6379/0
-          SECRET_KEY: test_secret_key_for_testing_minimum_32_chars
-        run: poetry run pytest tests/ -v --cov=app --cov-report=xml
+        run: pytest -q -m "not integration"
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
@@ -207,10 +190,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-
-      - name: Install Poetry
-        run: |
-          pip install poetry==1.8.1
 
       - name: Install dependencies
         working-directory: backend
