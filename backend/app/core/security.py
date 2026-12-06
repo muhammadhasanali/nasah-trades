@@ -178,7 +178,8 @@ class SessionManager:
     async def is_token_revoked(self, token_hash: str) -> bool:
         """Check if a refresh token has been revoked."""
         key = f"revoked_token:{token_hash}"
-        return await self.redis.exists(key) == 1
+        result = await self.redis.exists(key)
+        return bool(result == 1)
 
     async def revoke_token_family(self, family_id: str) -> None:
         """Revoke all tokens in a family."""
@@ -200,7 +201,8 @@ class SessionManager:
     async def is_family_revoked(self, family_id: str) -> bool:
         """Check if a token family has been revoked."""
         key = f"revoked_family:{family_id}"
-        return await self.redis.exists(key) == 1
+        result = await self.redis.exists(key)
+        return bool(result == 1)
 
     def get_access_token_expires(self) -> datetime:
         """Get the expiration time for access tokens."""

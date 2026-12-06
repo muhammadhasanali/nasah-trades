@@ -106,7 +106,8 @@ class DataStalenessError(AppError):
 def _generate_request_id(request: Request | None = None) -> str:
     """Generate request ID, using existing one from request state if available."""
     if request is not None and hasattr(request.state, "request_id"):
-        return request.state.request_id
+        request_id: str = request.state.request_id
+        return request_id
     return str(uuid.uuid4())
 
 
