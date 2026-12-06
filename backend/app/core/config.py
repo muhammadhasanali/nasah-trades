@@ -46,7 +46,7 @@ class Settings(BaseSettings):
 
     # --- LLM ---
     LLM_PROVIDER_TYPE: Literal["openai_compatible", "anthropic"] = "openai_compatible"
-    LLM_BASE_URL: AnyUrl = Field(default="https://api.openai.com/v1")
+    LLM_BASE_URL: AnyUrl = Field(default=AnyUrl("https://api.openai.com/v1"))
     LLM_API_KEY: str = Field(default="")
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_TIMEOUT_SECONDS: int = Field(default=60, ge=1, le=300)
@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     # --- News / sentiment ---
     CRYPTOPANIC_API_KEY: str | None = None
     SENTIMENT_BACKEND: Literal["finbert", "llm"] = "finbert"
-    FEAR_GREED_URL: AnyUrl = Field(default="https://api.alternative.me/fng/")
+    FEAR_GREED_URL: AnyUrl = Field(default=AnyUrl("https://api.alternative.me/fng/"))
     ONCHAIN_PROVIDER: Literal["none", "defillama", "custom"] = "none"
     ONCHAIN_API_KEY: str | None = None
     MACRO_CALENDAR_URL: AnyUrl | None = None
@@ -155,4 +155,4 @@ class Settings(BaseSettings):
         return self.news_rss_feeds or []
 
 
-settings = Settings()  # type: ignore[call-instantiation]  # Settings loads from env
+settings = Settings()  # Settings loads from env
